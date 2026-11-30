@@ -10,10 +10,13 @@ use std::env;
 use std::path::PathBuf;
 use std::process::{exit, Command};
 
-const CANDIDATES: &[&str] = &["libreoffice","onlyoffice-desktopeditors","abiword"];
+const CANDIDATES: &[&str] = &["libreoffice", "onlyoffice-desktopeditors", "abiword"];
 
 #[derive(Parser)]
-#[command(name = "betteroffice-docs", about = "BetterOffice documents for SigmaOS")]
+#[command(
+    name = "betteroffice-docs",
+    about = "BetterOffice documents for SigmaOS"
+)]
 struct Cli {
     #[command(subcommand)]
     cmd: Commands,
@@ -60,7 +63,10 @@ fn main() {
         Commands::Status => match pick(None) {
             Some(p) => println!("betteroffice-docs: ready — using {}", p.display()),
             None => {
-                eprintln!("betteroffice-docs: no backing application found; install one of: {}", CANDIDATES.join(", "));
+                eprintln!(
+                    "betteroffice-docs: no backing application found; install one of: {}",
+                    CANDIDATES.join(", ")
+                );
                 exit(1);
             }
         },
