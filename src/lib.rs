@@ -1,86 +1,142 @@
 #![forbid(unsafe_code)]
-//! BetterOffice document editor library
+//! BetterOffice document editor model and exporters for SigmaOS.
+
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum DocumentError {
+    #[error("empty document title")]
+    EmptyTitle,
+    #[error("block index {0} out of range")]
+    BlockOutOfRange(usize),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub enum Block {
+    Heading { level: u8, text: String },
+    Paragraph(String),
+    Quote(String),
+    BulletList(Vec<String>),
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct Component {
-    pub id: String,
-    pub name: String,
-    pub enabled: bool,
-    pub status: ComponentStatus,
+pub struct Document {
+    pub title: String,
+    pub blocks: Vec<Block>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum ComponentStatus {
-    Active,
-    Inactive,
-    Error(String),
-}
-
-#[derive(Debug, Error)]
-pub enum ComponentError {
-    #[error("component not found: {0}")]
-    NotFound(String),
-    #[error("invalid component id: {0}")]
-    InvalidId(String),
-    #[error("duplicate component: {0}")]
-    Duplicate(String),
-}
-
-pub struct ComponentRegistry {
-    components: Vec<Component>,
-}
-
-impl ComponentRegistry {
-    pub fn new() -> Self {
-        Self {
-            components: Vec::new(),
+impl Document {
+    pub fn new(title: impl Into<String>) -> Result<Self, DocumentError> {
+        let title = title.into();
+        if title.trim().is_empty() {
+            return Err(DocumentError::EmptyTitle);
         }
+        Ok(Self {
+            title,
+            blocks: Vec::new(),
+        })
     }
 
-    pub fn register(
-        &mut self,
-        id: impl Into<String>,
-        name: impl Into<String>,
-    ) -> Result<(), ComponentError> {
-        let id = id.into();
-        if id.is_empty() {
-            return Err(ComponentError::InvalidId(id));
+    pub fn push(&mut self, block: Block) {
+        self.blocks.push(block);
+    }
+
+    pub fn word_count(&self) -> usize {
+        self.blocks
+            .iter()
+            .map(|b| match b {
+                Block::Heading { text, .. } | Block::Paragraph(text) | Block::Quote(text) => {
+                    text.split_whitespace().count()
+                }
+                Block::BulletList(items) => {
+                    items.iter().map(|i| i.split_whitespace().count()).sum()
+                }
+            })
+            .sum()
+    }
+
+    pub fn replace_all(&mut self, needle: &str, replacement: &str) -> usize {
+        if needle.is_empty() {
+            return 0;
         }
-        if self.components.iter().any(|c| c.id == id) {
-            return Err(ComponentError::Duplicate(id));
+        let mut count = 0;
+        for b in &mut self.blocks {
+            match b {
+                Block::Heading { text, .. } | Block::Paragraph(text) | Block::Quote(text) => {
+                    let hits = text.matches(needle).count();
+                    if hits > 0 {
+                        *text = text.replace(needle, replacement);
+                        count += hits;
+                    }
+                }
+                Block::BulletList(items) => {
+                    for item in items {
+                        let hits = item.matches(needle).count();
+                        if hits > 0 {
+                            *item = item.replace(needle, replacement);
+                            count += hits;
+                        }
+                    }
+                }
+            }
         }
-        self.components.push(Component {
-            id,
-            name: name.into(),
-            enabled: true,
-            status: ComponentStatus::Inactive,
-        });
-        Ok(())
+        count
     }
 
-    pub fn get(&self, id: &str) -> Option<&Component> {
-        self.components.iter().find(|c| c.id == id)
+    pub fn to_markdown(&self) -> String {
+        let mut out = format!("# {}\n\n", self.title);
+        for b in &self.blocks {
+            match b {
+                Block::Heading { level, text } => {
+                    let hashes = "#".repeat((*level).clamp(1, 6) as usize);
+                    out.push_str(&format!("{hashes} {text}\n\n"));
+                }
+                Block::Paragraph(text) => out.push_str(&format!("{text}\n\n")),
+                Block::Quote(text) => out.push_str(&format!("> {text}\n\n")),
+                Block::BulletList(items) => {
+                    for item in items {
+                        out.push_str(&format!("- {item}\n"));
+                    }
+                    out.push('\n');
+                }
+            }
+        }
+        out
     }
 
-    pub fn activate(&mut self, id: &str) -> Result<(), ComponentError> {
-        self.components
-            .iter_mut()
-            .find(|c| c.id == id)
-            .map(|c| c.status = ComponentStatus::Active)
-            .ok_or_else(|| ComponentError::NotFound(id.to_string()))
-    }
-
-    pub fn list(&self) -> &[Component] {
-        &self.components
+    pub fn to_html(&self) -> String {
+        let mut body = String::new();
+        for b in &self.blocks {
+            match b {
+                Block::Heading { level, text } => {
+                    let lvl = (*level).clamp(1, 6);
+                    body.push_str(&format!("<h{lvl}>{}</h{lvl}>\n", escape_html(text)));
+                }
+                Block::Paragraph(text) => body.push_str(&format!("<p>{}</p>\n", escape_html(text))),
+                Block::Quote(text) => {
+                    body.push_str(&format!("<blockquote>{}</blockquote>\n", escape_html(text)));
+                }
+                Block::BulletList(items) => {
+                    body.push_str("<ul>\n");
+                    for item in items {
+                        body.push_str(&format!("<li>{}</li>\n", escape_html(item)));
+                    }
+                    body.push_str("</ul>\n");
+                }
+            }
+        }
+        format!(
+            "<!DOCTYPE html><html><meta charset=\"utf-8\"><title>{}</title><body>{body}</body></html>",
+            escape_html(&self.title)
+        )
     }
 }
 
-impl Default for ComponentRegistry {
-    fn default() -> Self {
-        Self::new()
-    }
+fn escape_html(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
 }
 
 #[cfg(test)]
@@ -88,93 +144,35 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_register_and_get_aaa() {
+    fn test_document_word_count_replace_and_export_aaa() {
         // Arrange
-        let mut reg = ComponentRegistry::new();
+        let mut doc = Document::new("Design Spec").unwrap();
+        doc.push(Block::Heading {
+            level: 2,
+            text: "Overview".into(),
+        });
+        doc.push(Block::Paragraph("Draft offline suite".into()));
+        doc.push(Block::BulletList(vec!["Fast".into(), "Offline".into()]));
+
         // Act
-        reg.register("comp-1", "Component One").unwrap();
-        let c = reg.get("comp-1");
+        let replaced = doc.replace_all("Draft", "Final");
+        let words = doc.word_count();
+        let md = doc.to_markdown();
+        let html = doc.to_html();
+
         // Assert
-        assert!(c.is_some());
-        assert_eq!(c.unwrap().name, "Component One");
+        assert_eq!(replaced, 1);
+        assert_eq!(words, 6);
+        assert!(md.contains("## Overview"));
+        assert!(html.contains("<p>Final offline suite</p>"));
     }
 
     #[test]
-    fn test_activate_status_lifecycle_aaa() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        reg.register("comp-2", "Component Two").unwrap();
-        // Act
-        reg.activate("comp-2").unwrap();
-        let c = reg.get("comp-2").unwrap();
+    fn test_empty_title_rejected_aaa() {
+        // Arrange & Act
+        let res = Document::new("   ");
+
         // Assert
-        assert_eq!(c.status, ComponentStatus::Active);
-    }
-
-    #[test]
-    fn test_duplicate_registration_aaa() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        reg.register("comp-3", "Component Three").unwrap();
-        // Act
-        let result = reg.register("comp-3", "Component Three Again");
-        // Assert
-        assert!(matches!(result, Err(ComponentError::Duplicate(_))));
-    }
-
-    #[test]
-    fn test_invalid_empty_id_aaa() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        // Act
-        let result = reg.register("", "Empty");
-        // Assert
-        assert!(matches!(result, Err(ComponentError::InvalidId(_))));
-    }
-
-    #[test]
-    fn test_activate_not_found() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        // Act
-        let result = reg.activate("nonexistent");
-        // Assert
-        assert!(matches!(result, Err(ComponentError::NotFound(_))));
-    }
-
-    #[test]
-    fn test_get_nonexistent() {
-        // Arrange
-        let reg = ComponentRegistry::new();
-        // Act / Assert
-        assert!(reg.get("nonexistent").is_none());
-    }
-
-    #[test]
-    fn test_list_components() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        reg.register("doc-1", "Writer").unwrap();
-        reg.register("doc-2", "Calc").unwrap();
-        // Act / Assert
-        assert_eq!(reg.list().len(), 2);
-    }
-
-    #[test]
-    fn test_component_default_enabled() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        reg.register("doc", "Document Editor").unwrap();
-        // Act / Assert
-        assert!(reg.get("doc").unwrap().enabled);
-    }
-
-    #[test]
-    fn test_initial_status_inactive() {
-        // Arrange
-        let mut reg = ComponentRegistry::new();
-        reg.register("doc", "Document Editor").unwrap();
-        // Act / Assert
-        assert_eq!(reg.get("doc").unwrap().status, ComponentStatus::Inactive);
+        assert_eq!(res.err(), Some(DocumentError::EmptyTitle));
     }
 }
