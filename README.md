@@ -28,8 +28,8 @@ GPL-3.0-or-later
 
 Related SigmaOS **productivity** repositories:
 
-- [SigmaOS-betteroffice-diagrams](../SigmaOS-betteroffice-diagrams/README.md) — SigmaOS BetterOffice — Diagramming component
-- [SigmaOS-betteroffice-slides](../SigmaOS-betteroffice-slides/README.md) — SigmaOS BetterOffice — Presentation slides component
-- [SigmaOS-betteroffice-spreadsheets](../SigmaOS-betteroffice-spreadsheets/README.md) — SigmaOS BetterOffice — Spreadsheet component
-- [SigmaOS-genoffice-docs](../SigmaOS-genoffice-docs/README.md) — SigmaOS GenOffice — Document editor component
-- [SigmaOS-genoffice-html](../SigmaOS-genoffice-html/README.md) — SigmaOS GenOffice — HTML authoring component
+- [SigmaOS-betteroffice-diagrams](https://github.com/AaryanSinghChauhan09/SigmaOS-betteroffice-diagrams) — SigmaOS BetterOffice — Diagramming component
+- [SigmaOS-betteroffice-slides](https://github.com/AaryanSinghChauhan09/SigmaOS-betteroffice-slides) — SigmaOS BetterOffice — Presentation slides component
+- [SigmaOS-betteroffice-spreadsheets](https://github.com/AaryanSinghChauhan09/SigmaOS-betteroffice-spreadsheets) — SigmaOS BetterOffice — Spreadsheet component
+- [SigmaOS-genoffice-docs](https://github.com/AaryanSinghChauhan09/SigmaOS-genoffice-docs) — SigmaOS GenOffice — Document editor component
+- [SigmaOS-genoffice-html](https://github.com/AaryanSinghChauhan09/SigmaOS-genoffice-html) — SigmaOS GenOffice — HTML authoring component
