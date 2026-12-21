@@ -4,7 +4,7 @@ SigmaOS BetterOffice — Document editor component
 
 ## Overview
 
-`SigmaOS-betteroffice-documents` is a SigmaOS component repository. It follows the fleet-wide
+`SigmaOS-betteroffice-documents` — BetterOffice document editor model and exporters for SigmaOS. It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, tested code, and SigmaOS identity only.
 
