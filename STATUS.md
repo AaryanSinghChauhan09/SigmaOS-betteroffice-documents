@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS BetterOffice — Document editor component
+- **Description:** BetterOffice document editor model and exporters for SigmaOS
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-betteroffice-documents` · Version `0.1.0` · Kind `office` · Category `productivity`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
