@@ -1,6 +1,6 @@
 # SigmaOS-betteroffice-documents
 
-- **Description:** SigmaOS BetterOffice — Document editor component
+- **Description:** BetterOffice document editor model and exporters for SigmaOS
 - **Language:** Rust · **Maturity:** implemented
 - **Implementation:** Rust crate — 2 source file(s), ~268 non-empty LOC
 - **Tests:** none detected
